@@ -1,4 +1,17 @@
-using ProximalOperators
+using Test
+using LinearOperators, NLPModels, NLPModelsModifiers, ProximalOperators, RegularizedProblems
+
+@testset "Regularized model bounds and gradients" begin
+  for bounds in (false, true)
+    rnlp, rnls = setup_bpdn_l0(2, 4, 1; bounds = bounds)
+    for model in (rnlp, rnls)
+      @test has_bounds(model) == bounds
+      @test get_ncon(model) == get_ncon(model.model)
+      @test get_grad_available(model.model)
+      @test !get_grad_available(model)
+    end
+  end
+end
 
 @testset "RegularizedNLPModel" begin
   model, nls_model, x0 = bpdn_model(1)
