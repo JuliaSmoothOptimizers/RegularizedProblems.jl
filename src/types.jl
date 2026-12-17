@@ -69,16 +69,19 @@ function NLPModels.hess(rnlp::AbstractRegularizedNLPModel, x::AbstractVector; ob
   return hess(rnlp.model, x; obj_weight = obj_weight)
 end
 
+NLPModels.has_bounds(rnlp::AbstractRegularizedNLPModel) = NLPModels.has_bounds(rnlp.model)
+
 # Forward meta getters so they grab info from the smooth model
 for field ∈ fieldnames(NLPModels.NLPModelMeta)
   meth = Symbol("get_", field)
   if field == :name
-    @eval NLPModels.$meth(rnlp::RegularizedNLPModel) =
-      NLPModels.$meth(rnlp.model) * "/" * string(typeof(rnlp.h).name.wrapper)
-    @eval NLPModels.$meth(rnls::RegularizedNLSModel) =
-      NLPModels.$meth(rnls.model) * "/" * string(typeof(rnls.h).name.wrapper)
+    @eval NLPModels.$meth(rnlp::AbstractRegularizedNLPModel) =
+      NLPModels.$meth(rnlp.model) * "/" * string(nameof(typeof(rnlp.h)))
+  elseif field == :grad_available
+    # The smooth model provides only the gradient of f in f + h.
+    @eval NLPModels.$meth(::AbstractRegularizedNLPModel) = false
   else
-    @eval NLPModels.$meth(rnlp::RegularizedNLPModel) = NLPModels.$meth(rnlp.model)
+    @eval NLPModels.$meth(rnlp::AbstractRegularizedNLPModel) = NLPModels.$meth(rnlp.model)
   end
 end
 
